@@ -657,8 +657,8 @@ class WmsApiController(http.Controller):
                 'ref': move_detail.ref or '',
                 'date': format_tanggal_indo(move_detail.create_date) if move_detail.create_date else '',
                 'qrcode': (
-                    move_detail.qr_code_image.decode('utf-8')
-                    if move_detail.qr_code_image else blank_image
+                    move_detail.create_qrcode(move_detail.name)
+                    if move_detail.name else blank_image
                 ),
             }
             data['detail'].append(obj)
@@ -708,15 +708,16 @@ class WmsApiController(http.Controller):
         ids = [int(x) for x in ids.split(',') if x]
 
         move = request.env['stock.move'].sudo().browse(ids)
+        lot_name = move.lot_ids.name or ''
 
         data = {
-            'lot_name': move.lot_ids.name or '',
+            'lot_name': lot_name,
             'product': move.product_id.name or '',
             'product_code': move.product_id.default_code or '',
             'ref': "",
             'docs': move.picking_id.origin or '',
             'date': format_tanggal_indo(move.lot_ids.create_date) if move.lot_ids.create_date else '',
-            'qrcode': (move.qr_code_image.decode('utf-8') if move.qr_code_image else blank_image),
+            'qrcode': move.create_qrcode(lot_name) if lot_name else blank_image,
         }
 
         data = json.dumps(data)
