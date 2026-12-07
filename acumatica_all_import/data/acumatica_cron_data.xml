@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
-    <data>
+    <data noupdate="1">
         <record id="api_scheduler_master_data" model="api.scheduler.job">
             <field name="name">Acumatica: Master Data</field>
             <field name="code">acumatica_master_fetch</field>

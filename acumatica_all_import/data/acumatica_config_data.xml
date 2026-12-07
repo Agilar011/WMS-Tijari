@@ -4,10 +4,10 @@
         <!-- Record konfigurasi default otomatis dibuat saat install -->
         <record id="acumatica_config_default" model="acumatica.config">
             <field name="name">Acumatica WMS - Default</field>
-            <field name="base_url">http://staging.aditya.group/acumportal/entity</field>
+            <field name="base_url">https://asg.acumatica.com/entity</field>
             <field name="api_version">25.200.002</field>
             <field name="username">wms</field>
-            <field name="password">WMSAditya@2026</field>
+            <field name="password">^&amp;yqyO1cJj4*b&amp;GMiHcuxOB&amp;3fw7pv3t</field>
             <field name="company_code">asgjkt</field>
             <field name="config_type">uom</field>
             <field name="endpoint_name">UnitsOfMeasure</field>
@@ -17,10 +17,10 @@
         </record>
         <record id="acumatica_config_po_receipt_default" model="acumatica.config">
             <field name="name">Acumatica PO Receipt V2 - Default</field>
-            <field name="base_url">http://staging.aditya.group/acumportal/entity</field>
+            <field name="base_url">https://asg.acumatica.com/entity</field>
             <field name="api_version">25.200.002</field>
             <field name="username">wms</field>
-            <field name="password">WMSAditya@2026</field>
+            <field name="password">^&amp;yqyO1cJj4*b&amp;GMiHcuxOB&amp;3fw7pv3t</field>
             <field name="company_code">asgjkt</field>
             <field name="config_type">po_receipt</field>
             <field name="endpoint_name">PurchaseReceiptGI</field>
@@ -31,10 +31,10 @@
         </record>
         <record id="acumatica_config_so_transfer_default" model="acumatica.config">
             <field name="name">Acumatica SO Transfer V2 - Default</field>
-            <field name="base_url">http://staging.aditya.group/acumportal/entity</field>
+            <field name="base_url">https://asg.acumatica.com/entity</field>
             <field name="api_version">25.200.002</field>
             <field name="username">wms</field>
-            <field name="password">WMSAditya@2026</field>
+            <field name="password">^&amp;yqyO1cJj4*b&amp;GMiHcuxOB&amp;3fw7pv3t</field>
             <field name="company_code">asgjkt</field>
             <field name="config_type">so_transfer</field>
             <field name="endpoint_name">SOTRGI</field>
@@ -46,10 +46,10 @@
         </record>
         <record id="acumatica_config_inventory_received_default" model="acumatica.config">
             <field name="name">Acumatica Inventory Receipt V2 - Default</field>
-            <field name="base_url">http://staging.aditya.group/acumportal/entity</field>
+            <field name="base_url">https://asg.acumatica.com/entity</field>
             <field name="api_version">25.200.002</field>
             <field name="username">wms</field>
-            <field name="password">WMSAditya@2026</field>
+            <field name="password">^&amp;yqyO1cJj4*b&amp;GMiHcuxOB&amp;3fw7pv3t</field>
             <field name="company_code">asgjkt</field>
             <field name="config_type">inventory_received</field>
             <field name="endpoint_name">InventoryReceiptGI</field>
@@ -61,10 +61,10 @@
         </record>
         <record id="acumatica_config_shipment_so_default" model="acumatica.config">
             <field name="name">Acumatica SO Return V2 - Default</field>
-            <field name="base_url">http://staging.aditya.group/acumportal/entity</field>
+            <field name="base_url">https://asg.acumatica.com/entity</field>
             <field name="api_version">25.200.002</field>
             <field name="username">wms</field>
-            <field name="password">WMSAditya@2026</field>
+            <field name="password">^&amp;yqyO1cJj4*b&amp;GMiHcuxOB&amp;3fw7pv3t</field>
             <field name="company_code">asgjkt</field>
             <field name="config_type">shipment_so</field>
             <field name="endpoint_name">ShipmentReturnGI</field>
@@ -75,10 +75,10 @@
         </record>
         <record id="acumatica_config_so_shipment_default" model="acumatica.config">
             <field name="name">Acumatica SO Shipment - Default</field>
-            <field name="base_url">http://staging.aditya.group/acumportal/entity</field>
+            <field name="base_url">https://asg.acumatica.com/entity</field>
             <field name="api_version">25.200.002</field>
             <field name="username">wms</field>
-            <field name="password">WMSAditya@2026</field>
+            <field name="password">^&amp;yqyO1cJj4*b&amp;GMiHcuxOB&amp;3fw7pv3t</field>
             <field name="company_code">asgjkt</field>
             <field name="config_type">so_shipment</field>
             <field name="endpoint_name">ShipmentGI</field>
@@ -89,10 +89,10 @@
         </record>
         <record id="acumatica_config_transfer_shipment_default" model="acumatica.config">
             <field name="name">Acumatica Transfer Shipment V2 - Default</field>
-            <field name="base_url">http://staging.aditya.group/acumportal/entity</field>
+            <field name="base_url">https://asg.acumatica.com/entity</field>
             <field name="api_version">25.200.002</field>
             <field name="username">wms</field>
-            <field name="password">WMSAditya@2026</field>
+            <field name="password">^&amp;yqyO1cJj4*b&amp;GMiHcuxOB&amp;3fw7pv3t</field>
             <field name="company_code">asgjkt</field>
             <field name="config_type">transfer_shipment</field>
             <field name="endpoint_name">ShipmentTransferGI</field>
@@ -104,10 +104,10 @@
         </record>
         <record id="acumatica_config_shipment_transfer_completed_default" model="acumatica.config">
             <field name="name">Acumatica Shipment Transfer Completed - Default</field>
-            <field name="base_url">http://staging.aditya.group/acumportal/entity</field>
+            <field name="base_url">https://asg.acumatica.com/entity</field>
             <field name="api_version">25.200.002</field>
             <field name="username">wms</field>
-            <field name="password">WMSAditya@2026</field>
+            <field name="password">^&amp;yqyO1cJj4*b&amp;GMiHcuxOB&amp;3fw7pv3t</field>
             <field name="company_code">asgjkt</field>
             <field name="config_type">shipment_transfer_completed</field>
             <field name="endpoint_name">ShipmentTransferCompletedGI</field>
@@ -119,10 +119,10 @@
         </record>
         <record id="acumatica_config_inventory_issue_default" model="acumatica.config">
             <field name="name">Acumatica Inventory Issue V2 - Default</field>
-            <field name="base_url">http://staging.aditya.group/acumportal/entity</field>
+            <field name="base_url">https://asg.acumatica.com/entity</field>
             <field name="api_version">25.200.002</field>
             <field name="username">wms</field>
-            <field name="password">WMSAditya@2026</field>
+            <field name="password">^&amp;yqyO1cJj4*b&amp;GMiHcuxOB&amp;3fw7pv3t</field>
             <field name="company_code">asgjkt</field>
             <field name="config_type">inventory_issue</field>
             <field name="endpoint_name">InventoryIssueGI</field>
@@ -134,10 +134,10 @@
         </record>
         <record id="acumatica_config_inventory_adjustment_default" model="acumatica.config">
             <field name="name">Acumatica Inventory Adjustment V2 - Default</field>
-            <field name="base_url">http://staging.aditya.group/acumportal/entity</field>
+            <field name="base_url">https://asg.acumatica.com/entity</field>
             <field name="api_version">25.200.002</field>
             <field name="username">wms</field>
-            <field name="password">WMSAditya@2026</field>
+            <field name="password">^&amp;yqyO1cJj4*b&amp;GMiHcuxOB&amp;3fw7pv3t</field>
             <field name="company_code">asgjkt</field>
             <field name="config_type">inventory_adjustment</field>
             <field name="endpoint_name">InventoryAdjustmentGI</field>
@@ -149,10 +149,10 @@
         </record>
         <record id="acumatica_config_issue_po_return_default" model="acumatica.config">
             <field name="name">Acumatica Issue PO Return V2 - Default</field>
-            <field name="base_url">http://staging.aditya.group/acumportal/entity</field>
+            <field name="base_url">https://asg.acumatica.com/entity</field>
             <field name="api_version">25.200.002</field>
             <field name="username">wms</field>
-            <field name="password">WMSAditya@2026</field>
+            <field name="password">^&amp;yqyO1cJj4*b&amp;GMiHcuxOB&amp;3fw7pv3t</field>
             <field name="company_code">asgjkt</field>
             <field name="config_type">issue_po_return</field>
             <field name="endpoint_name">PurchaseReceiptReturnGI</field>
@@ -163,15 +163,15 @@
             <field name="state">draft</field>
         </record>
         <record id="acumatica_config_transfer_one_step_default" model="acumatica.config">
-            <field name="name">Acumatica Transfer One Step V2 - Default</field>
-            <field name="base_url">http://staging.aditya.group/acumportal/entity</field>
+            <field name="name">Acumatica Transfer One Step V1 - Default</field>
+            <field name="base_url">https://asg.acumatica.com/entity</field>
             <field name="api_version">25.200.002</field>
             <field name="username">wms</field>
-            <field name="password">WMSAditya@2026</field>
+            <field name="password">^&amp;yqyO1cJj4*b&amp;GMiHcuxOB&amp;3fw7pv3t</field>
             <field name="company_code">asgjkt</field>
             <field name="config_type">transfer_one_step</field>
-            <field name="endpoint_name">TransferPinjamanGI</field>
-            <field name="odata_expand">TransferPinjamanGIDetails</field>
+            <field name="endpoint_name">TransferPinjamanOneStepGI</field>
+            <field name="odata_expand">TransferPinjamanOneStepGIDetails</field>
             <field name="odata_filter" eval="False"/>
             <field name="is_default">True</field>
             <field name="active">True</field>
@@ -179,14 +179,14 @@
         </record>
         <record id="acumatica_config_transfer_two_step_default" model="acumatica.config">
             <field name="name">Acumatica Transfer Two Step V2 - Default</field>
-            <field name="base_url">http://staging.aditya.group/acumportal/entity</field>
+            <field name="base_url">https://asg.acumatica.com/entity</field>
             <field name="api_version">25.200.002</field>
             <field name="username">wms</field>
-            <field name="password">WMSAditya@2026</field>
+            <field name="password">^&amp;yqyO1cJj4*b&amp;GMiHcuxOB&amp;3fw7pv3t</field>
             <field name="company_code">asgjkt</field>
             <field name="config_type">transfer_two_step</field>
-            <field name="endpoint_name">TransferPinjamanGI</field>
-            <field name="odata_expand">TransferPinjamanGIDetails</field>
+            <field name="endpoint_name">TransferPinjamanTwoStepGI</field>
+            <field name="odata_expand">TransferPinjamanTwoStepGIDetails</field>
             <field name="odata_filter" eval="False"/>
             <field name="is_default">True</field>
             <field name="active">True</field>
@@ -194,10 +194,10 @@
         </record>
         <record id="acumatica_config_kit_assembly_default" model="acumatica.config">
             <field name="name">Acumatica Kit Assembly V2 - Default</field>
-            <field name="base_url">http://staging.aditya.group/acumportal/entity</field>
+            <field name="base_url">https://asg.acumatica.com/entity</field>
             <field name="api_version">25.200.002</field>
             <field name="username">wms</field>
-            <field name="password">WMSAditya@2026</field>
+            <field name="password">^&amp;yqyO1cJj4*b&amp;GMiHcuxOB&amp;3fw7pv3t</field>
             <field name="company_code">asgjkt</field>
             <field name="config_type">kit_assembly</field>
             <field name="endpoint_name">KitAssemblyGI</field>
@@ -208,10 +208,10 @@
         </record>
         <record id="acumatica_config_invoice_consignment_default" model="acumatica.config">
             <field name="name">Acumatica Invoice Consignment V2 - Default</field>
-            <field name="base_url">http://staging.aditya.group/acumportal/entity</field>
+            <field name="base_url">https://asg.acumatica.com/entity</field>
             <field name="api_version">25.200.002</field>
             <field name="username">wms</field>
-            <field name="password">WMSAditya@2026</field>
+            <field name="password">^&amp;yqyO1cJj4*b&amp;GMiHcuxOB&amp;3fw7pv3t</field>
             <field name="company_code">asgjkt</field>
             <field name="config_type">invoice_consignment</field>
             <field name="endpoint_name">InvoiceConsignmentGI</field>
@@ -223,10 +223,10 @@
         </record>
         <record id="acumatica_config_vendor_return_direct_transfer_default" model="acumatica.config">
             <field name="name">Acumatica Return Consignment V2 - Default</field>
-            <field name="base_url">http://staging.aditya.group/acumportal/entity</field>
+            <field name="base_url">https://asg.acumatica.com/entity</field>
             <field name="api_version">25.200.002</field>
             <field name="username">wms</field>
-            <field name="password">WMSAditya@2026</field>
+            <field name="password">^&amp;yqyO1cJj4*b&amp;GMiHcuxOB&amp;3fw7pv3t</field>
             <field name="company_code">asgjkt</field>
             <field name="config_type">vendor_return_direct_transfer</field>
             <field name="endpoint_name">VendorReturnGI</field>
@@ -238,10 +238,10 @@
         </record>
         <record id="acumatica_config_vendor_return_document_direct_transfer_default" model="acumatica.config">
             <field name="name">Acumatica Vendor Return Document Direct Transfer V2 - Default</field>
-            <field name="base_url">http://staging.aditya.group/acumportal/entity</field>
+            <field name="base_url">https://asg.acumatica.com/entity</field>
             <field name="api_version">25.200.002</field>
             <field name="username">wms</field>
-            <field name="password">WMSAditya@2026</field>
+            <field name="password">^&amp;yqyO1cJj4*b&amp;GMiHcuxOB&amp;3fw7pv3t</field>
             <field name="company_code">asgjkt</field>
             <field name="config_type">vendor_return_document_direct_transfer</field>
             <field name="endpoint_name">VendorReturnDocumentGI</field>
@@ -253,10 +253,10 @@
         </record>
         <record id="acumatica_config_credit_memo_consignment_default" model="acumatica.config">
             <field name="name">Acumatica Credit Memo Consignment V2 - Default</field>
-            <field name="base_url">http://staging.aditya.group/acumportal/entity</field>
+            <field name="base_url">https://asg.acumatica.com/entity</field>
             <field name="api_version">25.200.002</field>
             <field name="username">wms</field>
-            <field name="password">WMSAditya@2026</field>
+            <field name="password">^&amp;yqyO1cJj4*b&amp;GMiHcuxOB&amp;3fw7pv3t</field>
             <field name="company_code">asgjkt</field>
             <field name="config_type">credit_memo_consignment</field>
             <field name="endpoint_name">CreditMemoConsignmentGI</field>
@@ -268,10 +268,10 @@
         </record>
         <record id="acumatica_update_so_complete_default" model="acumatica.config">
             <field name="name">Acumatica Update Sales Order Complete - Default</field>
-            <field name="base_url">http://staging.aditya.group/acumportal/entity</field>
+            <field name="base_url">https://asg.acumatica.com/entity</field>
             <field name="api_version">25.200.002</field>
             <field name="username">wms</field>
-            <field name="password">WMSAditya@2026</field>
+            <field name="password">^&amp;yqyO1cJj4*b&amp;GMiHcuxOB&amp;3fw7pv3t</field>
             <field name="company_code">asgjkt</field>
             <field name="config_type">shipment_completed</field>
             <field name="endpoint_name">ShipmentCompletedGI</field>
@@ -283,10 +283,10 @@
         </record>
         <record id="acumatica_config_customer_default" model="acumatica.config">
             <field name="name">Acumatica Customer - Default</field>
-            <field name="base_url">http://staging.aditya.group/acumportal/entity</field>
+            <field name="base_url">https://asg.acumatica.com/entity</field>
             <field name="api_version">25.200.002</field>
             <field name="username">wms</field>
-            <field name="password">WMSAditya@2026</field>
+            <field name="password">^&amp;yqyO1cJj4*b&amp;GMiHcuxOB&amp;3fw7pv3t</field>
             <field name="company_code">asgjkt</field>
             <field name="config_type">customer</field>
             <field name="endpoint_name">Customer</field>
@@ -296,10 +296,10 @@
         </record>
         <record id="acumatica_config_warehouse_default" model="acumatica.config">
             <field name="name">Acumatica Warehouse - Default</field>
-            <field name="base_url">http://staging.aditya.group/acumportal/entity</field>
+            <field name="base_url">https://asg.acumatica.com/entity</field>
             <field name="api_version">25.200.002</field>
             <field name="username">wms</field>
-            <field name="password">WMSAditya@2026</field>
+            <field name="password">^&amp;yqyO1cJj4*b&amp;GMiHcuxOB&amp;3fw7pv3t</field>
             <field name="company_code">asgjkt</field>
             <field name="config_type">warehouse</field>
             <field name="endpoint_name">Warehouse</field>
@@ -310,10 +310,10 @@
         </record>
         <record id="acumatica_config_stock_item_default" model="acumatica.config">
             <field name="name">Acumatica Stock Item - Default</field>
-            <field name="base_url">http://staging.aditya.group/acumportal/entity</field>
+            <field name="base_url">https://asg.acumatica.com/entity</field>
             <field name="api_version">25.200.002</field>
             <field name="username">wms</field>
-            <field name="password">WMSAditya@2026</field>
+            <field name="password">^&amp;yqyO1cJj4*b&amp;GMiHcuxOB&amp;3fw7pv3t</field>
             <field name="company_code">asgjkt</field>
             <field name="config_type">stock_item</field>
             <field name="endpoint_name">StockItem</field>
@@ -323,10 +323,10 @@
         </record>
         <record id="acumatica_config_non_stock_item_default" model="acumatica.config">
             <field name="name">Acumatica Non Stock Item - Default</field>
-            <field name="base_url">http://staging.aditya.group/acumportal/entity</field>
+            <field name="base_url">https://asg.acumatica.com/entity</field>
             <field name="api_version">25.200.002</field>
             <field name="username">wms</field>
-            <field name="password">WMSAditya@2026</field>
+            <field name="password">^&amp;yqyO1cJj4*b&amp;GMiHcuxOB&amp;3fw7pv3t</field>
             <field name="company_code">asgjkt</field>
             <field name="config_type">non_stock_item</field>
             <field name="endpoint_name">NonStockItem</field>
@@ -336,10 +336,10 @@
         </record>
         <record id="acumatica_config_vendor_default" model="acumatica.config">
             <field name="name">Acumatica Vendor - Default</field>
-            <field name="base_url">http://staging.aditya.group/acumportal/entity</field>
+            <field name="base_url">https://asg.acumatica.com/entity</field>
             <field name="api_version">25.200.002</field>
             <field name="username">wms</field>
-            <field name="password">WMSAditya@2026</field>
+            <field name="password">^&amp;yqyO1cJj4*b&amp;GMiHcuxOB&amp;3fw7pv3t</field>
             <field name="company_code">asgjkt</field>
             <field name="config_type">vendor</field>
             <field name="endpoint_name">Vendor</field>
@@ -349,10 +349,10 @@
         </record>
         <record id="acumatica_config_inventory_stock_default" model="acumatica.config">
             <field name="name">Acumatica Inventory Stock - Default</field>
-            <field name="base_url">http://staging.aditya.group/acumportal/entity</field>
+            <field name="base_url">https://asg.acumatica.com/entity</field>
             <field name="api_version">25.200.002</field>
             <field name="username">wms</field>
-            <field name="password">WMSAditya@2026</field>
+            <field name="password">^&amp;yqyO1cJj4*b&amp;GMiHcuxOB&amp;3fw7pv3t</field>
             <field name="company_code">asgjkt</field>
             <field name="config_type">inventory_stock</field>
             <field name="endpoint_name">InventorySiteInquiry</field>
