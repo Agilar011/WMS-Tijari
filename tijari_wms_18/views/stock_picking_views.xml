@@ -330,7 +330,7 @@
                             name="pack_responsible_ids"
                             widget="many2many_avatar_user"
                             readonly="state in ('cancel','done')"
-                            invisible="picking_type_name not in ('Pick', 'Pick Internal', 'Pack', 'Delivery Orders')"/>
+                            invisible="picking_type_name not in ('Pick', 'Pick Internal', 'Pack', 'Delivery Orders') and not internal_transfer_order_id"/>
 
                         <!-- LOADER
                             Pick only -->
@@ -338,7 +338,7 @@
                             name="do_responsible_ids"
                             widget="many2many_avatar_user"
                             readonly="state in ('cancel','done')"
-                            invisible="picking_type_name not in ('Pick', 'Pick Internal', 'Pack', 'Delivery Orders')"/>
+                            invisible="picking_type_name not in ('Pick', 'Pick Internal', 'Pack', 'Delivery Orders') and not (internal_transfer_order_id and internal_transfer_leg == 'delivery')"/>
 
                         <!-- PUTAWAY
                             Receipt and Storage -->
@@ -746,7 +746,7 @@
                     readonly="approval_state != 'waiting' or current_approver_id != uid"/>
                 <field name="ref_sotr" string="Ref. No. Document"
                     invisible="not stock_lebih or (wms_state != 'waiting_response' and state != 'done')"
-                    readonly="state == 'done'"/>
+                    readonly="approval_state != 'waiting' or current_approver_id != uid"/>
                 <field name="internal_transfer_order_id" invisible="1"/>
                 <field name="internal_transfer_leg" invisible="1"/>
                 <field name="show_internal_transfer_destination_location" invisible="1"/>
