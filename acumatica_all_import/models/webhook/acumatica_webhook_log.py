@@ -193,7 +193,7 @@ class AcumaticaWebhookLog(models.Model):
             processing_payload = rec._processing_payload(payload)
             try:
                 if rec.webhook_type in ('master', 'transaction'):
-                    from ..controllers.webhook import AcumaticaWebhookController
+                    from ...controllers.webhook import AcumaticaWebhookController
                     controller = AcumaticaWebhookController()
                     controller.env = self.env
                     if rec.webhook_type == 'master':

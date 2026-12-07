@@ -384,6 +384,11 @@ class ApiSchedulerJob(models.Model):
                     details=details,
                     message=message,
                 )
+            # A preflight fetch guard is one scheduler-level error, not one
+            # record error for every data type that was consequently omitted.
+            fetch_guard = process_result.get('fetch') if isinstance(process_result, dict) else None
+            if isinstance(fetch_guard, dict) and fetch_guard.get('records_errors'):
+                activity_log.write({'records_errors': fetch_guard['records_errors']})
             self.write({'is_running': False})
         return status == 'success'
 
@@ -592,7 +597,11 @@ class ApiSchedulerJob(models.Model):
             data_retrieved = result.get('data_retrieved', staging_created)
             records_created = result.get('records_created', records_created)
             records_errors = result.get('records_errors', values.get('error', 0) - previous.get('error', 0))
-            if isinstance(process_result, dict) and acumatica_data not in process_result:
+            if (
+                isinstance(process_result, dict)
+                and acumatica_data not in process_result
+                and 'fetch' not in process_result
+            ):
                 records_errors = max(records_errors, 1)
             if result and not result.get('success', True) and not records_errors:
                 records_errors = 1
