@@ -241,7 +241,7 @@ class ImportTransferOneStepWizard(models.TransientModel):
 
             detail_rows = []
             detail_keys = (
-                "TransferPinjamanGIDetails",
+                "TransferPinjamanOneStepGIDetails",
                 "TransferOrderGIDetails",
                 "Details",
                 "details",
@@ -340,7 +340,7 @@ class ImportTransferOneStepWizard(models.TransientModel):
             if not result:
                 raise UserError(
                     'Tidak ada data detail Transfer 1 Step dari API Acumatica. '
-                    'Periksa nama expand/detail pada endpoint TransferPinjamanGI.'
+                    'Periksa nama expand/detail pada endpoint TransferPinjamanOneStepGI.'
                 )
 
             _logger.info("Berhasil ambil %s rows Transfer Order dari Acumatica", len(result))
