@@ -519,12 +519,31 @@ class AcumaticaTransferOneStepLine(models.Model):
                     order._auto_validate_pickings_by_leg(('delivery', 'receipt'))
                 else:
                     transfer_service.set_order_ready(order)
+
+                shortage_messages = []
+                for picking in order._get_related_pickings():
+                    for shortage in picking._get_document_only_outbound_stock_shortages():
+                        shortage_messages.append(
+                            'Produk %s tidak memiliki stok yang cukup di lokasi '
+                            'Document Only (tersedia %s %s, kurang %s %s).'
+                            % (
+                                shortage['product'].display_name,
+                                format(shortage['available'], '.2f'),
+                                shortage['uom'].display_name,
+                                format(shortage['missing'], '.2f'),
+                                shortage['uom'].display_name,
+                            )
+                        )
+                import_message = (
+                    'WARNING: ' + ' '.join(shortage_messages)
+                    if shortage_messages else 'success'
+                )
                 self._acumatica_write_import_result_once(
                     receipt_lines,
                     first,
                     {
                         'import_state': action_state,
-                        'import_message': 'success',
+                        'import_message': import_message,
                         'odoo_picking_id': False,
                         'odoo_internal_transfer_order_id': order.id,
                     },

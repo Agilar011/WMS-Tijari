@@ -125,6 +125,15 @@
         <field name="inherit_id" ref="stock.view_picking_form"/>
         <field name="arch" type="xml">
 
+            <xpath expr="//header" position="inside">
+                <button name="action_document_only_manual_validate"
+                    string="Validate Document"
+                    type="object"
+                    class="oe_highlight"
+                    groups="stock.group_stock_user"
+                    invisible="not is_document_only_outbound or state in ('done', 'cancel')"/>
+            </xpath>
+
             <!-- (Action ID 210). -->
             <xpath expr="//button[@name='%(stock.action_report_delivery)d']" position="replace"/>
 
@@ -174,17 +183,26 @@
                         type="object"
                         class="oe_highlight"
                         groups="stock.group_stock_user"
-                        invisible="state in ('draft', 'waiting', 'confirmed', 'waiting_response', 'done', 'cancel') or adt_type in ['Sales Order Shipment'] and picking_type_name in ['Delivery Orders'] or stock_lebih and approval_state and approval_state != 'rejected'"
+                        invisible="state in ('draft', 'waiting', 'confirmed', 'waiting_response', 'done', 'cancel') or is_document_only_outbound or adt_type in ['Sales Order Shipment'] and picking_type_name in ['Delivery Orders'] or stock_lebih and approval_state and approval_state != 'rejected'"
                         data-hotkey="v"/>
             </xpath>
 
+            <xpath expr="//button[@name='button_validate']" position="attributes">
+                <attribute name="invisible" add="is_document_only_outbound" separator=" or "/>
+            </xpath>
+            <xpath expr="//button[@name='button_validate'][hasclass('o_btn_validate')]" position="attributes">
+                <attribute name="invisible" add="is_document_only_outbound" separator=" or "/>
+            </xpath>
+            <xpath expr="//button[@name='action_cancel']" position="attributes">
+                <attribute name="invisible" add="is_document_only_outbound" separator=" or "/>
+            </xpath>
             <xpath expr="//button[@name='button_validate']" position="after">
 
                 <button name="button_validate"
                 string="Validate"
                 type="object"
                 class="btn-primary"
-                invisible="picking_type_name not in ['Delivery Orders'] or adt_type not in ['Sales Order Shipment'] or wms_state in ('draft', 'waiting', 'confirmed', 'waiting_response', 'done', 'cancel', 'return_shipment')"/>
+                invisible="is_document_only_outbound or picking_type_name not in ['Delivery Orders'] or adt_type not in ['Sales Order Shipment'] or wms_state in ('draft', 'waiting', 'confirmed', 'waiting_response', 'done', 'cancel', 'return_shipment')"/>
 
                 <button name="action_get_shipment_completed_staging"
                     string="Confirm Shipment Data"
@@ -355,7 +373,7 @@
 
             <xpath expr="//notebook/page[@name='operations']" position="after">
 
-                <page string="Unpacked Item" name="detail_product" invisible="(picking_type_name != 'Delivery Orders' and not is_ito_internal_transfer) or not show_delivery_page">
+                <page string="Unpacked Item" name="detail_product" invisible="picking_type_name not in ('Delivery Orders', 'Internal Transfer') or not show_delivery_page">
                     <group>
                         <field name="allowed_unpacked_product_ids" invisible="1"/>
                         <field name="allowed_unpacked_lot_ids" invisible="1"/>
@@ -541,7 +559,7 @@
                 </page>
 
                 <page string="Packed Item"
-                    invisible="(picking_type_name != 'Delivery Orders' and not is_ito_internal_transfer) or not show_delivery_page">
+                    invisible="picking_type_name not in ('Delivery Orders', 'Internal Transfer') or not show_delivery_page">
 
                     <group>
                         <group>
@@ -723,6 +741,7 @@
             <xpath expr="//field[@name='origin']" position="after">
 
                 <field name="adt_is_document_only" invisible="1"/>
+                <field name="is_document_only_outbound" invisible="1"/>
                 <field name="adt_total_qty" string="Total Qty" readonly="state in ('done', 'cancel')"/>
                 <field name="adt_actual_qty" string="Qty Dipenuhi" readonly="state in ('done', 'cancel')"/>
                 <field name="adt_change_item_ref_nbr"
@@ -1859,7 +1878,7 @@
                 <xpath expr="//page[@name='operations']//field[@name='package_level_ids']" position="replace">
                     <field name="package_level_ids"
                         context="{'default_location_id': location_id, 'default_location_dest_id': location_dest_id, 'default_company_id': company_id}" 
-                        invisible="not picking_type_entire_packs" 
+                        invisible="not picking_type_entire_packs or is_document_only_outbound"
                         readonly="state == 'done'"
                     >
                         <list>
@@ -1899,7 +1918,7 @@
                         string="Mark As To Do"
                         class="oe_highlight"
                         groups="base.group_user"
-                        invisible="state not in ('draft','waiting')"
+                        invisible="state not in ('draft','waiting') or is_document_only_outbound"
                         data-hotkey="q"/>
 
                 <button name="action_print_warehouse_pack"
@@ -2325,6 +2344,29 @@
         <field name="view_mode">list</field>
         <field name="view_id" ref="view_stock_picking_list_no_manual_create"/>
         <field name="act_window_id" ref="stock.action_picking_tree_ready"/>
+    </record>
+
+    <record id="view_document_only_validation_wizard_form" model="ir.ui.view">
+        <field name="name">document.only.validation.wizard.form</field>
+        <field name="model">document.only.validation.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Validasi Document Only">
+                <group>
+                    <div class="alert alert-warning" role="alert">
+                        Stok untuk Document Only tidak mencukupi. Yakin untuk tetap melakukan validasi?
+                    </div>
+                    <field name="picking_id"/>
+                    <field name="shortages_html" widget="html" nolabel="1"/>
+                </group>
+                <footer>
+                    <button name="action_confirm_validation"
+                        string="Ya, Validate"
+                        type="object"
+                        class="btn-primary"/>
+                    <button string="Cancel" special="cancel" class="btn-secondary"/>
+                </footer>
+            </form>
+        </field>
     </record>
 
 </odoo>
