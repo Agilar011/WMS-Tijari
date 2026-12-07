@@ -1394,12 +1394,24 @@ class InternalTransferOrder(models.Model):
 
     def _auto_validate_pickings_by_leg(self, legs, shipment_picking=False):
         for order in self:
+            pending_document_only_outbound = order._get_related_pickings().filtered(
+                lambda picking: (
+                    picking.state not in ('done', 'cancel')
+                    and picking._get_document_only_outbound_stock_shortages()
+                )
+            )
+            if pending_document_only_outbound:
+                # Keep the generated Document Only flow untouched in Draft;
+                # manual validation will show the shortage confirmation.
+                continue
             pickings = order._get_related_pickings().filtered(
                 lambda picking: picking.internal_transfer_order_id == order
                 and picking.internal_transfer_leg in legs
                 and picking.state not in ('done', 'cancel')
             ).sorted(lambda picking: picking.internal_transfer_sequence)
             for picking in pickings:
+                if picking.adt_is_document_only:
+                    picking._adt_preserve_document_only_destination()
                 if (
                     shipment_picking
                     and order.adt_transaction_type in (

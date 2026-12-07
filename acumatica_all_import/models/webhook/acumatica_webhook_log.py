@@ -25,6 +25,7 @@ class AcumaticaWebhookLog(models.Model):
 
     state = fields.Selection([
         ('pending', 'Pending'),
+        ('warning', 'Warning'),
         ('processed', 'Processed'),
         ('error', 'Error'),
     ], string='Status', default='pending', readonly=True, index=True)
@@ -103,6 +104,12 @@ class AcumaticaWebhookLog(models.Model):
             records.invalidate_recordset(refresh_fields)
         success_states = {'created', 'updated', 'imported', 'skipped'}
         failed_states = {'error', 'rejected'}
+        warning_records = records.filtered(
+            lambda row: (
+                'import_message' in row._fields
+                and (row.import_message or '').strip().upper().startswith('WARNING:')
+            )
+        )
         if records and is_shipment_completed and 'is_used' in records._fields:
             success_records = records.filtered(lambda row: row.is_used)
             failed_records = records - success_records
@@ -126,7 +133,11 @@ class AcumaticaWebhookLog(models.Model):
                 counts['errors'],
                 len(failed_records) + len(pending_records),
             )
-        status = 'GAGAL' if effective_error_count else 'BERHASIL'
+        status = (
+            'GAGAL' if effective_error_count
+            else 'WARNING' if warning_records
+            else 'BERHASIL'
+        )
         label = result.get('label') or result.get('transaction_type') or self.webhook_name
         lines = [
             'Hasil webhook %s: %s' % (label, status),
@@ -140,6 +151,8 @@ class AcumaticaWebhookLog(models.Model):
             state = record.import_state if 'import_state' in record._fields else False
             if is_shipment_completed and 'is_used' in record._fields:
                 state_label = 'BERHASIL' if record.is_used else 'GAGAL'
+            elif record in warning_records:
+                state_label = 'WARNING'
             elif state in success_states:
                 state_label = 'BERHASIL' if state != 'skipped' else 'DILEWATI'
             elif state in failed_states:
@@ -185,7 +198,7 @@ class AcumaticaWebhookLog(models.Model):
         elif effective_error_count:
             lines.extend(['', 'Pesan: Proses melaporkan error, tetapi tidak menyediakan rincian record.'])
 
-        return '\n'.join(lines), imported_count, effective_error_count
+        return '\n'.join(lines), imported_count, effective_error_count, bool(warning_records)
 
     def action_process_to_staging(self):
         for rec in self:
@@ -209,8 +222,12 @@ class AcumaticaWebhookLog(models.Model):
                     'imported': result.get('imported', 0),
                     'errors': result.get('errors', 0),
                 }
-                message, imported_count, error_count = rec._format_result_message(result, counts)
+                message, imported_count, error_count, has_warning = rec._format_result_message(result, counts)
                 rec.write({
+                    # A stock-shortage warning is informational: the document
+                    # was generated to WMS and remains available for manual
+                    # validation. Only actual failed records keep the webhook
+                    # in Error.
                     'state': 'error' if error_count else 'processed',
                     'created_count': counts['created'] + counts['updated'],
                     'updated_count': counts['updated'],

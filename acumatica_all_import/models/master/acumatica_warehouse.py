@@ -241,6 +241,27 @@ class AcumaticaWarehouseLine(models.Model):
     def _receiving_location_is_consignment(self, line):
         return (line.receiving_location_id or '').strip().upper() == 'CONS'
 
+    def _find_consignment_customer(self, customer_code):
+        """Resolve a consignment owner from its Acumatica customer code."""
+        code = (customer_code or '').strip().upper()
+        Partner = self.env['res.partner'].sudo()
+        if not code or 'company_registry' not in Partner._fields:
+            return Partner.browse()
+
+        partners = Partner.search([('company_registry', '=', code)])
+        customers = partners.filtered(
+            lambda partner: partner.partner_type == 'customer'
+        ) if 'partner_type' in Partner._fields else partners
+
+        if len(customers) > 1 or (not customers and len(partners) > 1):
+            raise UserError(
+                'Customer dengan Code %s tidak unik di Contacts.' % code
+            )
+        customer = customers[:1] or partners[:1]
+        if customer and 'partner_type' in Partner._fields and customer.partner_type != 'customer':
+            customer.write({'partner_type': 'customer'})
+        return customer
+
     def _get_or_create_consignment_locations(self, line, warehouse=False):
         warehouse_id = (line.warehouse_id or '').strip().upper()
         warehouse_code = (
@@ -266,6 +287,7 @@ class AcumaticaWarehouseLine(models.Model):
             return self.env['stock.location'].browse()
 
         Location = self.env['stock.location'].sudo()
+        owner_partner = self._find_consignment_customer(warehouse_code)
 
         def get_or_create_child(parent, name, is_consignment=False):
             location = Location.search([
@@ -277,7 +299,15 @@ class AcumaticaWarehouseLine(models.Model):
                 write_vals = {}
                 if is_consignment and has_consignment_field and not location.is_consignment:
                     write_vals['is_consignment'] = True
-                if is_consignment and 'location_owner' in Location._fields:
+                if is_consignment and owner_partner:
+                    write_vals['location_owner_partner_id'] = owner_partner.id
+                elif (
+                    is_consignment
+                    and 'location_owner' in Location._fields
+                    and not location.location_owner_partner_id
+                ):
+                    # Keep the legacy description fallback only when no
+                    # customer contact can be resolved from the location code.
                     description = (line.description or '').strip()
                     building_code = (
                         line.building_id or warehouse_id
@@ -300,7 +330,9 @@ class AcumaticaWarehouseLine(models.Model):
                 vals['company_id'] = self.env.company.id
             if has_consignment_field:
                 vals['is_consignment'] = is_consignment
-                if is_consignment and 'location_owner' in Location._fields:
+                if is_consignment and owner_partner:
+                    vals['location_owner_partner_id'] = owner_partner.id
+                elif is_consignment and 'location_owner' in Location._fields:
                     description = (line.description or '').strip()
                     building_code = (
                         line.building_id or warehouse_id
