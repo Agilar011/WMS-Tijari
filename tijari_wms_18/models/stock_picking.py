@@ -24,6 +24,12 @@ class StockPicking(models.Model):
     _name = 'stock.picking'
     _inherit = ['stock.picking', 'approval.mixin']
 
+    @api.depends('name', 'origin')
+    def _compute_display_name(self):
+        super()._compute_display_name()
+        for picking in self:
+            picking.display_name = picking.origin
+
     wave_split_parent_id = fields.Many2one(
         'stock.picking', string='Wave Split From', copy=False, readonly=True,
         index=True, ondelete='set null',
@@ -337,6 +343,13 @@ class StockPicking(models.Model):
         check_company=True,
         domain="[('company_id', '=', company_id), ('picking_type_id.group_view', '=', 'receive')]",
     )
+
+    @api.onchange('picking_id')
+    def _onchange_over_receipt_source_document(self):
+        for picking in self:
+            if picking.stock_lebih:
+                picking.origin = picking.picking_id.origin or False
+
     ref_sotr = fields.Char(
         string='Ref. No. Document',
         copy=False,
@@ -902,6 +915,17 @@ class StockPicking(models.Model):
             #     ))
 
         result = super().write(vals)
+        if 'picking_id' in vals:
+            source_picking = self.env['stock.picking'].browse(
+                vals.get('picking_id')
+            ).exists()
+            source_origin = source_picking.origin or False
+            over_receipts = self.filtered('stock_lebih')
+            to_sync = over_receipts.filtered(
+                lambda picking: picking.origin != source_origin
+            )
+            if to_sync:
+                to_sync.write({'origin': source_origin})
         if (
             not self.env.context.get('skip_user_ids_sync')
             and 'user_id' in vals
@@ -1985,6 +2009,12 @@ class StockPicking(models.Model):
             StockPicking,
             self.with_context(mail_create_nolog=True)
         ).create(vals_list)
+        for picking in pickings.filtered(
+            lambda record: record.stock_lebih and record.picking_id
+        ):
+            source_origin = picking.picking_id.origin or False
+            if picking.origin != source_origin:
+                picking.write({'origin': source_origin})
         for picking, vals in zip(pickings, vals_list):
             description = picking.adt_type or ""
             if 'user_ids' not in vals:
