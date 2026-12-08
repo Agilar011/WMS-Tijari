@@ -25,7 +25,7 @@ class AcumaticaWebhookLog(models.Model):
 
     state = fields.Selection([
         ('pending', 'Pending'),
-        ('warning', 'Warning'),
+        ('skip', 'Skip'),
         ('processed', 'Processed'),
         ('error', 'Error'),
     ], string='Status', default='pending', readonly=True, index=True)
@@ -202,9 +202,10 @@ class AcumaticaWebhookLog(models.Model):
 
     def action_process_to_staging(self):
         for rec in self:
-            payload = rec._loads_payload(rec.payload)
-            processing_payload = rec._processing_payload(payload)
+            rec_id = rec.id
             try:
+                payload = rec._loads_payload(rec.payload)
+                processing_payload = rec._processing_payload(payload)
                 if rec.webhook_type in ('master', 'transaction'):
                     from ...controllers.webhook import AcumaticaWebhookController
                     controller = AcumaticaWebhookController()
@@ -223,12 +224,18 @@ class AcumaticaWebhookLog(models.Model):
                     'errors': result.get('errors', 0),
                 }
                 message, imported_count, error_count, has_warning = rec._format_result_message(result, counts)
+                skip_result = (
+                    not any(counts.values())
+                    and not any(result.get(key) for key in (
+                        'header_ids', 'line_ids', 'component_lines', 'product_lines',
+                    ))
+                )
+                if skip_result:
+                    message = 'Hasil webhook %s: DILEWATI\nTidak ada record baru; data sudah ada atau Inserted kosong.' % rec.webhook_name
                 rec.write({
-                    # A stock-shortage warning is informational: the document
-                    # was generated to WMS and remains available for manual
-                    # validation. Only actual failed records keep the webhook
-                    # in Error.
-                    'state': 'error' if error_count else 'processed',
+                    # Warnings remain in the log message; only actual failed
+                    # records keep the webhook in Error.
+                    'state': 'error' if error_count else 'skip' if skip_result else 'processed',
                     'created_count': counts['created'] + counts['updated'],
                     'updated_count': counts['updated'],
                     'imported_count': imported_count,
@@ -238,20 +245,57 @@ class AcumaticaWebhookLog(models.Model):
                     'processed_date': fields.Datetime.now(),
                 })
             except Exception as exc:
-                _logger.exception('Error processing Acumatica webhook log %s', rec.id)
+                if str(exc).strip() == 'No transaction records found in payload.':
+                    _logger.info('Skipping Acumatica webhook log %s: empty transaction payload.', rec_id)
+                    rec.write({
+                        'state': 'skip',
+                        'error_count': 0,
+                        'result_message': 'Hasil webhook %s: DILEWATI\nTidak ada transaction records pada payload.' % rec.webhook_name,
+                        'processed_date': fields.Datetime.now(),
+                    })
+                    continue
+                _logger.exception('Error processing Acumatica webhook log %s', rec_id)
+                # Import handlers may commit internally. Roll back to the last
+                # usable transaction boundary before recording this failure.
+                self.env.cr.rollback()
+                self.env.invalidate_all()
+                rec = self.sudo().browse(rec_id)
                 rec.write({
                     'state': 'error',
                     'error_count': rec.error_count + 1,
                     'result_message': 'Hasil webhook %s: GAGAL\nPesan error: %s' % (rec.webhook_name, str(exc)),
                     'processed_date': fields.Datetime.now(),
                 })
+                self.env.cr.commit()
                 raise
 
         return True
 
     @api.model
-    def cron_process_pending_webhook_logs(self, limit=100):
-        """Process pending webhook logs in small, isolated batches."""
+    def cron_process_pending_webhook_logs(self, limit=1000):
+        """Process pending webhook logs without savepoints invalidated by imports."""
+        self.env.cr.execute('SELECT pg_try_advisory_lock(%s, %s)', (1379729474, 2))
+        if not self.env.cr.fetchone()[0]:
+            return {
+                'webhook_logs': {
+                    'success': True,
+                    'data_retrieved': 0,
+                    'records_errors': 0,
+                    'message': 'Webhook sedang diproses oleh worker lain.',
+                },
+            }
+
+        try:
+            return self._process_pending_webhook_logs_locked(limit)
+        finally:
+            # The advisory lock is session-scoped and remains held across the
+            # commits made while processing individual webhook records.
+            self.env.cr.commit()
+            self.env.cr.execute('SELECT pg_advisory_unlock(%s, %s)', (1379729474, 2))
+            self.env.cr.fetchone()
+
+    @api.model
+    def _process_pending_webhook_logs_locked(self, limit=1000):
         self.env.cr.execute("""
             SELECT id
               FROM acumatica_webhook_log
@@ -264,22 +308,30 @@ class AcumaticaWebhookLog(models.Model):
         error_count = 0
 
         for record in records:
+            record_id = record.id
             try:
-                with self.env.cr.savepoint():
-                    record.action_process_to_staging()
+                record.action_process_to_staging()
+                # Keep each successful webhook independently durable. Import
+                # code may also commit internally, so this method must not use
+                # a savepoint around the record processing.
+                self.env.cr.commit()
             except Exception as exc:
                 error_count += 1
-                record.invalidate_recordset()
-                _logger.exception('Scheduled processing failed for Acumatica webhook log %s', record.id)
-                record.sudo().write({
-                    'state': 'error',
-                    'error_count': record.error_count + 1,
-                    'result_message': 'Hasil webhook %s: GAGAL\nPesan error: %s' % (
-                        record.webhook_name,
-                        str(exc),
-                    ),
-                    'processed_date': fields.Datetime.now(),
-                })
+                self.env.cr.rollback()
+                self.env.invalidate_all()
+                _logger.exception('Scheduled processing failed for Acumatica webhook log %s', record_id)
+                record = self.sudo().browse(record_id)
+                if record.state != 'error':
+                    record.write({
+                        'state': 'error',
+                        'error_count': record.error_count + 1,
+                        'result_message': 'Hasil webhook %s: GAGAL\nPesan error: %s' % (
+                            record.webhook_name,
+                            str(exc),
+                        ),
+                        'processed_date': fields.Datetime.now(),
+                    })
+                self.env.cr.commit()
 
         return {
             'webhook_logs': {
