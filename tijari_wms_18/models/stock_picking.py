@@ -1,8 +1,6 @@
 import base64
 import re
 import traceback
-import qrcode
-import io
 import logging 
 import json
 import requests
@@ -14,6 +12,8 @@ from odoo.tools import float_compare
 from odoo.addons.tijari_wms_18.controllers.controllers import WmsApiController
 from odoo.tools.float_utils import float_is_zero
 from odoo.tools import SQL
+
+from .qr_report import make_branded_qr
 
 _logger = logging.getLogger(__name__)
 _OPERATOR_VALIDATION_WRITE_TOKEN = object()
@@ -4833,20 +4833,7 @@ class StockPicking(models.Model):
                 rec.qr_code_image = rec.create_qrcode(text)
 
     def create_qrcode(self, text):
-        qr = qrcode.QRCode(
-            error_correction=qrcode.constants.ERROR_CORRECT_H
-        )
-
-        qr.add_data(text)
-        qr.make(fit=True)
-
-        img = qr.make_image(fill_color="black", back_color="white").convert('RGB')
-        img = img.resize((300, 300))
-
-        buffer = io.BytesIO()
-        img.save(buffer, format="PNG")
-
-        return base64.b64encode(buffer.getvalue()).decode()
+        return make_branded_qr(text)
 
 class StockReturnPicking(models.TransientModel):
     _inherit = 'stock.return.picking'
