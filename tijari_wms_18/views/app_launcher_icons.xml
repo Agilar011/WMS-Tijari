@@ -9,9 +9,6 @@
     <record id="spreadsheet_dashboard.spreadsheet_dashboard_menu_root" model="ir.ui.menu">
         <field name="web_icon">tijari_wms_18,static/description/app_icons/dashboard.png</field>
     </record>
-    <record id="approval_base.menu_approval_root" model="ir.ui.menu">
-        <field name="web_icon">tijari_wms_18,static/description/app_icons/approval.png</field>
-    </record>
     <record id="stock.menu_stock_root" model="ir.ui.menu">
         <field name="web_icon">tijari_wms_18,static/description/app_icons/inventory.png</field>
     </record>

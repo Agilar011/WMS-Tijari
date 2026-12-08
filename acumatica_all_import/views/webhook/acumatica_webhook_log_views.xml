@@ -8,6 +8,7 @@
                 <field name="company_id_text"/>
                 <filter string="Pending" name="pending" domain="[('state','=','pending')]"/>
                 <filter string="Processed" name="processed" domain="[('state','=','processed')]"/>
+                <filter string="Warning" name="warning" domain="[('state','=','warning')]"/>
                 <filter string="Error" name="error" domain="[('state','=','error')]"/>
                 <group expand="0" string="Group By">
                     <filter string="Type" name="group_type" context="{'group_by':'webhook_type'}"/>
@@ -31,9 +32,9 @@
                 <field name="error_count" string="WMS Errors"/>
                 <field name="state" widget="badge"
                        decoration-success="state == 'processed'"
-                       decoration-warning="state == 'pending'"
+                       decoration-warning="state in ('pending', 'warning')"
                        decoration-danger="state == 'error'"/>
-                <button name="action_process_to_staging" string="Process" type="object" icon="fa-play" invisible="state == 'processed'"/>
+                <button name="action_process_to_staging" string="Process" type="object" icon="fa-play" invisible="state in ('processed', 'warning')"/>
             </list>
         </field>
     </record>
@@ -44,8 +45,8 @@
         <field name="arch" type="xml">
             <form string="Webhook Log" create="0">
                 <header>
-                    <button name="action_process_to_staging" string="Process to Staging/Master" type="object" class="btn-primary" invisible="state == 'processed'"/>
-                    <field name="state" widget="statusbar" statusbar_visible="pending,processed,error"/>
+                    <button name="action_process_to_staging" string="Process to Staging/Master" type="object" class="btn-primary" invisible="state in ('processed', 'warning')"/>
+                    <field name="state" widget="statusbar" statusbar_visible="pending,warning,processed,error"/>
                 </header>
                 <sheet>
                     <group>

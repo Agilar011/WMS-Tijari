@@ -1523,7 +1523,21 @@ class StockMoveLineWaveResponsible(models.Model):
             split_pickings = selected_lines.mapped('picking_id') - source_picking
             if split_pickings:
                 split_root = source_picking.wave_split_parent_id or source_picking
-                split_pickings.write({'wave_split_parent_id': split_root.id})
+                split_vals = {'wave_split_parent_id': split_root.id}
+                if source_picking.internal_transfer_order_id:
+                    # Odoo copies a picking when only some move lines enter a
+                    # wave. ITO links are copy=False, so restore the order and
+                    # leg on the new fragment to keep it in the same workflow.
+                    split_vals.update({
+                        'internal_transfer_order_id': source_picking.internal_transfer_order_id.id,
+                        'internal_transfer_leg': source_picking.internal_transfer_leg,
+                        'internal_transfer_sequence': source_picking.internal_transfer_sequence,
+                    })
+                split_pickings.write(split_vals)
+                if source_picking.internal_transfer_order_id:
+                    split_pickings.mapped('move_ids').write({
+                        'internal_transfer_order_id': source_picking.internal_transfer_order_id.id,
+                    })
 
         responsible_values = self.env.context.get('tijari_wave_responsible_values')
         if responsible_values:

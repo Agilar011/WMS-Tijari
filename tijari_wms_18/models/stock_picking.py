@@ -10,17 +10,25 @@ from odoo import models, api, fields, _
 from odoo.exceptions import AccessError, ValidationError, UserError
 from odoo.tools import float_compare
 from odoo.addons.tijari_wms_18.controllers.controllers import WmsApiController
-from odoo.tools.float_utils import float_is_zero
+from odoo.tools.float_utils import float_is_zero, float_round
 from odoo.tools import SQL
+from markupsafe import Markup, escape
 
 from .qr_report import make_branded_qr
 
 _logger = logging.getLogger(__name__)
 _OPERATOR_VALIDATION_WRITE_TOKEN = object()
 _BACKORDER_CREATE_TOKEN = object()
+_DOCUMENT_ONLY_STOCK_OVERRIDE_TOKEN = object()
 class StockPicking(models.Model):
     _name = 'stock.picking'
     _inherit = ['stock.picking', 'approval.mixin']
+
+    @api.depends('name', 'origin')
+    def _compute_display_name(self):
+        super()._compute_display_name()
+        for picking in self:
+            picking.display_name = picking.origin
 
     wave_split_parent_id = fields.Many2one(
         'stock.picking', string='Wave Split From', copy=False, readonly=True,
@@ -335,6 +343,13 @@ class StockPicking(models.Model):
         check_company=True,
         domain="[('company_id', '=', company_id), ('picking_type_id.group_view', '=', 'receive')]",
     )
+
+    @api.onchange('picking_id')
+    def _onchange_over_receipt_source_document(self):
+        for picking in self:
+            if picking.stock_lebih:
+                picking.origin = picking.picking_id.origin or False
+
     ref_sotr = fields.Char(
         string='Ref. No. Document',
         copy=False,
@@ -373,6 +388,10 @@ class StockPicking(models.Model):
     adt_order_nbr = fields.Char(string='Order Nbr (Acumatica)')
     adt_change_item_ref_nbr = fields.Char(string='Change Item Ref. Nbr (Acumatica)')
     adt_is_document_only = fields.Boolean(string='Is Document Only', index=True, copy=False)
+    is_document_only_outbound = fields.Boolean(
+        string='Document Only Outbound',
+        compute='_compute_is_document_only_outbound',
+    )
     operation_category = fields.Selection(related='picking_type_id.operation_category', string='Operation Category', store=True, readonly=True)
     worklist_group_view = fields.Selection(
         related='picking_type_id.group_view',
@@ -900,6 +919,17 @@ class StockPicking(models.Model):
             #     ))
 
         result = super().write(vals)
+        if 'picking_id' in vals:
+            source_picking = self.env['stock.picking'].browse(
+                vals.get('picking_id')
+            ).exists()
+            source_origin = source_picking.origin or False
+            over_receipts = self.filtered('stock_lebih')
+            to_sync = over_receipts.filtered(
+                lambda picking: picking.origin != source_origin
+            )
+            if to_sync:
+                to_sync.write({'origin': source_origin})
         if (
             not self.env.context.get('skip_user_ids_sync')
             and 'user_id' in vals
@@ -1136,45 +1166,104 @@ class StockPicking(models.Model):
             ) % (warehouse_name or self.display_name))
         return location
 
+    def _adt_get_document_only_virtual_location(self, warehouse):
+        self.ensure_one()
+        virtual_root = self.env.ref(
+            'stock.stock_location_locations_virtual', raise_if_not_found=False
+        )
+        if not virtual_root:
+            virtual_root = self.env['stock.location'].sudo().search([
+                ('name', '=', 'Virtual Locations'),
+                ('usage', '=', 'view'),
+                ('company_id', 'in', [self.company_id.id, False]),
+            ], limit=1)
+        if not virtual_root:
+            raise UserError(_('Root lokasi "Virtual Locations" tidak ditemukan.'))
+
+        # Reuse an already-mapped virtual location when present. Acumatica's
+        # building virtual locations are children of this root and named by
+        # warehouse code (for example Virtual Locations/WH33).
+        candidates = self.env['stock.location'].sudo().search([
+            ('location_id', '=', virtual_root.id),
+            ('usage', 'in', ('inventory', 'transit')),
+            ('company_id', 'in', [self.company_id.id, False]),
+        ])
+        if warehouse:
+            warehouse_code = (warehouse.code or '').strip().upper()
+            virtual_location = candidates.filtered(
+                lambda location: location.name.strip().upper()
+                == warehouse_code
+            )[:1]
+            if virtual_location:
+                return virtual_location
+
+        # Some imported documents already carry their mapped virtual endpoint.
+        current_locations = self.location_id | self.location_dest_id
+        return current_locations.filtered(
+            lambda location: location.location_id == virtual_root
+            and location.usage in ('inventory', 'transit')
+        )[:1]
+
+    def _adt_get_document_only_flow_locations(self, document_only_location):
+        self.ensure_one()
+        order = self.internal_transfer_order_id
+        if order and order.transaction_type == 'intra_warehouse':
+            # Intra-warehouse Document Only transfers remain entirely inside
+            # the warehouse's Document Only stock location.
+            return document_only_location, document_only_location
+
+        is_outbound = self._is_document_only_outbound()
+        warehouse = document_only_location.warehouse_id or self.picking_type_id.warehouse_id
+        if order:
+            if is_outbound:
+                warehouse = (
+                    order._get_destination_warehouse()
+                    or order._get_source_warehouse()
+                    or warehouse
+                )
+            else:
+                warehouse = (
+                    order._get_source_warehouse()
+                    or order._get_destination_warehouse()
+                    or warehouse
+                )
+        virtual_location = self._adt_get_document_only_virtual_location(warehouse)
+        if not virtual_location:
+            warehouse_name = warehouse.display_name if warehouse else self.display_name
+            raise UserError(_(
+                'Lokasi virtual untuk %s tidak ditemukan di bawah Virtual Locations.'
+            ) % warehouse_name)
+
+        if is_outbound:
+            return document_only_location, virtual_location
+        return virtual_location, document_only_location
+
     def _adt_preserve_document_only_destination(self):
         for picking in self:
             if not picking.adt_is_document_only:
                 continue
             document_only_location = picking._adt_get_document_only_destination()
-            if picking._is_document_only_outbound():
-                # Inventory Issue is outbound: Document Only is the source.
-                # Keep the configured destination so stock actually leaves
-                # the Document Only location.
-                picking.with_context(
-                    skip_document_only_sync=True,
-                    skip_document_only_picking_type_sync=True,
-                ).sudo().write({
-                    'location_id': document_only_location.id,
-                })
-                picking.move_ids.sudo().with_context(
-                    skip_document_only_sync=True,
-                ).write({
-                    'location_id': document_only_location.id,
-                })
-                picking.move_line_ids.sudo().write({
-                    'location_id': document_only_location.id,
-                })
-                continue
+            source_location, destination_location = (
+                picking._adt_get_document_only_flow_locations(document_only_location)
+            )
             picking.with_context(
                 skip_document_only_sync=True,
                 skip_document_only_picking_type_sync=True,
             ).sudo().write({
-                'location_dest_id': document_only_location.id,
-                'adt_dest_location_id': document_only_location.id,
+                'location_id': source_location.id,
+                'location_dest_id': destination_location.id,
+                'adt_dest_location_id': destination_location.id,
             })
             picking.move_ids.sudo().with_context(
                 skip_document_only_sync=True,
             ).write({
-                'location_dest_id': document_only_location.id,
-                'adt_dest_location_id': document_only_location.id,
+                'location_id': source_location.id,
+                'location_dest_id': destination_location.id,
+                'adt_dest_location_id': destination_location.id,
             })
             picking.move_line_ids.sudo().write({
-                'location_dest_id': document_only_location.id,
+                'location_id': source_location.id,
+                'location_dest_id': destination_location.id,
             })
 
     def _is_document_only_outbound(self):
@@ -1187,14 +1276,42 @@ class StockPicking(models.Model):
             ))
         )
 
-    def _check_document_only_outbound_stock(self):
+    def _is_document_only_stock_flow(self):
         self.ensure_one()
-        if not self.adt_is_document_only or not self._is_document_only_outbound():
-            return True
+        return bool(
+            self.adt_is_document_only
+            or (
+                self._is_document_only_outbound()
+                and self.location_id.is_document_only
+            )
+        )
 
-        source_location = self._adt_get_document_only_destination()
+    @api.depends(
+        'adt_is_document_only',
+        'picking_type_id.code',
+        'adt_type',
+        'location_id.is_document_only',
+    )
+    def _compute_is_document_only_outbound(self):
+        for picking in self:
+            picking.is_document_only_outbound = (
+                picking._is_document_only_stock_flow()
+                and picking._is_document_only_outbound()
+            )
+
+    def _get_document_only_outbound_stock_shortages(self):
+        self.ensure_one()
+        if not self._is_document_only_stock_flow() or not self._is_document_only_outbound():
+            return []
+
+        source_location = (
+            self.location_id
+            if self.location_id.is_document_only
+            else self._adt_get_document_only_destination()
+        )
         Quant = self.env['stock.quant'].sudo()
         moves = self.move_ids.filtered(lambda move: move.state not in ('done', 'cancel'))
+        shortages = []
         for product in moves.mapped('product_id'):
             product_moves = moves.filtered(lambda move: move.product_id == product)
             required = sum(product_moves.mapped('product_qty'))
@@ -1213,23 +1330,138 @@ class StockPicking(models.Model):
                     line.quantity,
                     product.uom_id,
                 )
-            if float_compare(
-                available,
-                required,
-                precision_rounding=product.uom_id.rounding,
-            ) < 0:
-                raise UserError(_(
-                    'Stok Document Only tidak cukup untuk outbound %s. '
-                    'Produk %s: perlu %s %s, tersedia %s %s.'
-                ) % (
-                    self.display_name,
-                    product.display_name,
-                    format(required, '.2f'),
-                    product.uom_id.display_name,
-                    format(available, '.2f'),
-                    product.uom_id.display_name,
-                ))
+            missing = required - available
+            if float_compare(missing, 0.0, precision_rounding=product.uom_id.rounding) > 0:
+                shortages.append({
+                    'product': product,
+                    'required': required,
+                    'available': available,
+                    'missing': float_round(
+                        missing,
+                        precision_rounding=product.uom_id.rounding,
+                    ),
+                    'uom': product.uom_id,
+                })
+        return shortages
+
+    def _format_document_only_shortages(self, shortages, html=False):
+        self.ensure_one()
+        lines = []
+        for shortage in shortages:
+            product_name = shortage['product'].display_name
+            uom_name = shortage['uom'].display_name
+            missing = format(shortage['missing'], '.2f')
+            if html:
+                lines.append(
+                    '<li>%s — kurang %s %s (perlu %s, tersedia %s)</li>' % (
+                        escape(product_name),
+                        missing,
+                        escape(uom_name),
+                        format(shortage['required'], '.2f'),
+                        format(shortage['available'], '.2f'),
+                    )
+                )
+            else:
+                lines.append(
+                    '• %s — kurang %s %s (perlu %s, tersedia %s)' % (
+                        product_name,
+                        missing,
+                        uom_name,
+                        format(shortage['required'], '.2f'),
+                        format(shortage['available'], '.2f'),
+                    )
+                )
+        return '<ul>%s</ul>' % ''.join(lines) if html else '\n'.join(lines)
+
+    def _check_document_only_outbound_stock(self):
+        self.ensure_one()
+        shortages = self._get_document_only_outbound_stock_shortages()
+        if (
+            shortages
+            and self.env.context.get('_document_only_stock_override_token')
+            is not _DOCUMENT_ONLY_STOCK_OVERRIDE_TOKEN
+        ):
+            raise UserError(_(
+                'Stok Document Only tidak cukup untuk outbound %s:\n%s'
+            ) % (
+                self.name,
+                self._format_document_only_shortages(shortages),
+            ))
         return True
+
+    def action_document_only_manual_validate(self):
+        self.ensure_one()
+        if not self._is_document_only_stock_flow():
+            raise UserError(_('Tombol ini hanya untuk dokumen Document Only.'))
+        if self.state in ('done', 'cancel'):
+            raise UserError(_('Dokumen yang sudah selesai atau dibatalkan tidak dapat divalidasi ulang.'))
+        if not self.move_ids:
+            raise UserError(_('Dokumen %s tidak memiliki baris produk.') % self.name)
+
+        shortages = self._get_document_only_outbound_stock_shortages()
+        if not shortages:
+            self.action_validate_document_only_import()
+            self._adt_continue_document_only_internal_transfer()
+            return {'type': 'ir.actions.client', 'tag': 'reload'}
+
+        wizard = self.env['document.only.validation.wizard'].create({
+            'picking_id': self.id,
+            'shortages_html': self._format_document_only_shortages(shortages, html=True),
+        })
+        return {
+            'type': 'ir.actions.act_window',
+            'name': _('Validasi Document Only'),
+            'res_model': 'document.only.validation.wizard',
+            'res_id': wizard.id,
+            'view_mode': 'form',
+            'target': 'new',
+        }
+
+    def _adt_continue_document_only_internal_transfer(self):
+        """Auto-validate the paired receipt for a manually validated 1-Step."""
+        for picking in self:
+            order = picking.internal_transfer_order_id
+            if not (
+                order
+                and picking.adt_is_document_only
+                and picking.internal_transfer_leg == 'delivery'
+                and picking.state == 'done'
+                and picking._adt_is_one_step_internal_transfer()
+            ):
+                continue
+            pending_receipts = order._get_related_pickings().filtered(
+                lambda receipt: (
+                    receipt.internal_transfer_leg == 'receipt'
+                    and receipt.state not in ('done', 'cancel')
+                )
+            )
+            if not pending_receipts:
+                # Another automatic path already completed (or cancelled)
+                # this leg; do not run the 1-Step receipt a second time.
+                continue
+            order._auto_validate_pickings_by_leg(('receipt',))
+        return True
+
+    def _adt_is_one_step_internal_transfer(self):
+        self.ensure_one()
+        order = self.internal_transfer_order_id
+        if not order:
+            return False
+        labels = [
+            order.adt_transaction_type,
+            order.adt_order_type,
+            self.adt_type,
+            *order.move_ids.mapped('adt_type'),
+        ]
+        normalized_labels = [
+            (label or '').strip().lower().replace('_', ' ')
+            for label in labels
+        ]
+        return any(
+            label in ('1-step', '1 step', 'transfer one step')
+            or 'transfer one step' in label
+            for label in normalized_labels
+        )
 
 
     wms_state = fields.Selection(
@@ -1939,15 +2171,37 @@ class StockPicking(models.Model):
         for picking in self:
             if force and not picking.adt_is_document_only:
                 picking.sudo().write({'adt_is_document_only': True})
-            if not picking.adt_is_document_only or picking.state in ('done', 'cancel'):
+            if not picking._is_document_only_stock_flow() or picking.state in ('done', 'cancel'):
                 continue
             if not picking.move_ids:
                 raise UserError(_("Document only picking %s has no lines to validate.") % picking.display_name)
 
+            shortages = picking._get_document_only_outbound_stock_shortages()
+            if (
+                shortages
+                and picking.env.context.get('_document_only_stock_override_token')
+                is not _DOCUMENT_ONLY_STOCK_OVERRIDE_TOKEN
+            ):
+                shortage_list = picking._format_document_only_shortages(shortages)
+                warning_body = Markup(_(
+                    '<strong>WARNING</strong>: Produk berikut tidak memiliki '
+                    'quantity yang cukup di lokasi Document Only:<br/>%s'
+                )) % Markup('<br/>').join(
+                    escape(line) for line in shortage_list.splitlines()
+                )
+                picking.message_post(
+                    body=warning_body,
+                    subtype_xmlid='mail.mt_note',
+                )
+                # Keep automatically imported outbound documents in Draft so
+                # a user can review the shortages and validate manually.
+                continue
+
             picking._adt_preserve_document_only_destination()
             picking.action_confirm()
             picking.action_assign()
-            picking.button_validate()
+            action = picking.button_validate()
+            picking._process_document_only_validation_action(action)
             picking._adt_preserve_document_only_destination()
         return True
 
@@ -1983,6 +2237,12 @@ class StockPicking(models.Model):
             StockPicking,
             self.with_context(mail_create_nolog=True)
         ).create(vals_list)
+        for picking in pickings.filtered(
+            lambda record: record.stock_lebih and record.picking_id
+        ):
+            source_origin = picking.picking_id.origin or False
+            if picking.origin != source_origin:
+                picking.write({'origin': source_origin})
         for picking, vals in zip(pickings, vals_list):
             description = picking.adt_type or ""
             if 'user_ids' not in vals:
@@ -3889,7 +4149,7 @@ class StockPicking(models.Model):
                 return {'type': 'ir.actions.client', 'tag': 'reload'}
 
         document_only_pickings = self.filtered(
-            lambda picking: picking.adt_is_document_only
+            lambda picking: picking._is_document_only_stock_flow()
         )
         for picking in document_only_pickings.filtered(lambda item: item.state not in ('done', 'cancel')):
             picking._adt_preserve_document_only_destination()
@@ -4834,6 +5094,53 @@ class StockPicking(models.Model):
 
     def create_qrcode(self, text):
         return make_branded_qr(text)
+
+class DocumentOnlyValidationWizard(models.TransientModel):
+    _name = 'document.only.validation.wizard'
+    _description = 'Document Only Outbound Validation Confirmation'
+
+    picking_id = fields.Many2one(
+        'stock.picking',
+        string='Document',
+        required=True,
+        readonly=True,
+    )
+    shortages_html = fields.Html(
+        string='Barang yang tidak memenuhi',
+        readonly=True,
+        sanitize=True,
+    )
+
+    def action_confirm_validation(self):
+        self.ensure_one()
+        picking = self.picking_id.exists()
+        if not picking:
+            raise UserError(_('Dokumen tidak ditemukan.'))
+        if picking.state in ('done', 'cancel'):
+            raise UserError(_('Dokumen yang sudah selesai atau dibatalkan tidak dapat divalidasi ulang.'))
+
+        shortages = picking._get_document_only_outbound_stock_shortages()
+        if shortages:
+            picking.with_context(
+                _document_only_stock_override_token=_DOCUMENT_ONLY_STOCK_OVERRIDE_TOKEN,
+            ).action_validate_document_only_import()
+            shortage_list = picking._format_document_only_shortages(shortages)
+            body = Markup(_(
+                'User <strong>%s</strong> menyetujui untuk dokumen '
+                '<strong>%s</strong>.<br/><br/>'
+                'Barang yang tidak memenuhi:<br/>%s'
+            )) % (
+                escape(self.env.user.name),
+                escape(picking.origin or ''),
+                Markup('<br/>').join(escape(line) for line in shortage_list.splitlines()),
+            )
+            picking.message_post(body=body, subtype_xmlid='mail.mt_note')
+        else:
+            picking.action_validate_document_only_import()
+
+        picking._adt_continue_document_only_internal_transfer()
+        return {'type': 'ir.actions.client', 'tag': 'reload'}
+
 
 class StockReturnPicking(models.TransientModel):
     _inherit = 'stock.return.picking'

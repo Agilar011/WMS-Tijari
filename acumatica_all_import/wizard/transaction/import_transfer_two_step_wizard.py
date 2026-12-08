@@ -234,7 +234,7 @@ class ImportTransferTwoStepWizard(models.TransientModel):
 
             detail_rows = (
                 raw_data.get("TransferOrderGIDetails")
-                or raw_data.get("TransferPinjamanGIDetails")
+                or raw_data.get("TransferPinjamanTwoStepGIDetails")
                 or []
             )
             if isinstance(detail_rows, dict):

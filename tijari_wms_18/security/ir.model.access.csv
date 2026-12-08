@@ -1,4 +1,5 @@
 id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_document_only_validation_wizard_user,access.document.only.validation.wizard.user,model_document_only_validation_wizard,base.group_user,1,1,1,1
 access_stock_report_velocity_line_manager,access.stock.report.velocity.line.manager,model_stock_report_velocity_line,stock.group_stock_manager,1,0,0,0
 access_stock_report_velocity_line_warehouse_manager,access.stock.report.velocity.line.warehouse.manager,model_stock_report_velocity_line,tijari_wms_18.group_warehouse_manager,1,0,0,0
 access_stock_report_velocity_line_warehouse_head,access.stock.report.velocity.line.warehouse.head,model_stock_report_velocity_line,tijari_wms_18.group_warehouse_head,1,0,0,0
