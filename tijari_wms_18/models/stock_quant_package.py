@@ -1,8 +1,6 @@
 # -*- coding: utf-8 -*-
 from odoo import _, api, fields, models
 import base64
-import os
-from PIL import Image
 import qrcode
 import io
 
@@ -104,17 +102,6 @@ class StockQuantPackage(models.Model):
                 rec.qr_code_image = rec.create_qrcode(rec.name)
 
     def create_qrcode(self, text):
-        logo_path = os.path.abspath(
-            os.path.join(
-                os.path.dirname(__file__),
-                '../static/src/img/logo-company.png'
-            )
-        )
-        logo = Image.open(logo_path)
-        basewidth = 80
-        wpercent = basewidth / float(logo.size[0])
-        hsize = int(float(logo.size[1]) * wpercent)
-        logo = logo.resize((basewidth, hsize))
         qr = qrcode.QRCode(error_correction=qrcode.constants.ERROR_CORRECT_H)
         qr.add_data(text)
         qr.make(fit=True)
@@ -123,8 +110,6 @@ class StockQuantPackage(models.Model):
             back_color="white"
         ).convert('RGB')
         img = img.resize((300, 300))
-        pos = ((img.size[0] - logo.size[0]) // 2,(img.size[1] - logo.size[1]) // 2)
-        img.paste(logo, pos)
         buffer = io.BytesIO()
         img.save(buffer, format="PNG")
         return base64.b64encode(buffer.getvalue()).decode()
