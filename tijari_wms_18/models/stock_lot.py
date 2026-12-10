@@ -1,10 +1,8 @@
 # -*- coding: utf-8 -*-
-import base64
-import io
-
-import qrcode
 
 from odoo import fields, models
+
+from .qr_report import make_branded_qr
 
 
 class StockLot(models.Model):
@@ -31,17 +29,4 @@ class StockLot(models.Model):
                 })
 
     def create_qrcode(self, text):
-        qr = qrcode.QRCode(
-            error_correction=qrcode.constants.ERROR_CORRECT_H
-        )
-
-        qr.add_data(text)
-        qr.make(fit=True)
-
-        img = qr.make_image(fill_color="black", back_color="white").convert('RGB')
-        img = img.resize((300, 300))
-
-        buffer = io.BytesIO()
-        img.save(buffer, format="PNG")
-
-        return base64.b64encode(buffer.getvalue()).decode()
+        return make_branded_qr(text)
