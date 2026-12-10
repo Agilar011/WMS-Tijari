@@ -1044,6 +1044,7 @@ class TransactionMappingMixin:
             "adt_BuildingID": self._first_value(item, "BuildingID", "adt_BuildingID"),
             "adt_CustomerID": self._first_value(item, "CustomerID", "adt_CustomerID"),
             "adt_CustomerName": self._first_value(item, "CustomerName", "adt_CustomerName"),
+            "adt_CustomerOrderNbr": self._first_value(item, "CustomerOrderNbr", "adt_CustomerOrderNbr"),
             "adt_DocumentOnly": document_only,
             "adt_FOBPoint": self._first_value(item, "FOBPoint", "adt_FOBPoint"),
             "adt_FOBPointDescription": self._first_value(item, "FOBPointDescription", "adt_FOBPointDescription"),

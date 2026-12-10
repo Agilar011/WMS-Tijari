@@ -57,6 +57,7 @@ class AcumaticaShipmentGIStaging(models.Model):
     adt_CountryName = fields.Char(string="CountryName")
     adt_CustomerID = fields.Char(string="CustomerID")
     adt_CustomerName = fields.Char(string="CustomerName")
+    adt_CustomerOrderNbr = fields.Char(string="CustomerOrderNbr")
     adt_DocumentOnly = fields.Boolean(string="DocumentOnly")
     adt_FOBPoint = fields.Char(string="FOBPoint")
     adt_FOBPointDescription = fields.Char(string="FOBPointDescription")
@@ -248,6 +249,7 @@ class AcumaticaShipmentGIStaging(models.Model):
                         'location_id': picking_type.default_location_src_id.id,
                         'location_dest_id': picking_type.default_location_dest_id.id,
                         'origin': shipment.adt_ShipmentNbr,
+                        'carrier_tracking_ref': shipment.adt_CustomerOrderNbr or False,
                         'scheduled_date': ship_date,
                         'adt_type' : "Sales Order Shipment",
                         'adt_order_type': shipment.adt_OrderType or False,
@@ -276,7 +278,7 @@ class AcumaticaShipmentGIStaging(models.Model):
                     if picking:
                         update_messages.extend(self.env['acumatica.webhook.error.service']._get_user_facing_field_changes(
                             picking, updated_vals,
-                            field_names={'partner_id', 'picking_type_id', 'location_id', 'location_dest_id', 'origin', 'scheduled_date', 'adt_type', 'adt_order_type', 'transaction_type', 'note', 'desc_note', 'adt_description'},
+                            field_names={'partner_id', 'picking_type_id', 'location_id', 'location_dest_id', 'origin', 'carrier_tracking_ref', 'scheduled_date', 'adt_type', 'adt_order_type', 'transaction_type', 'note', 'desc_note', 'adt_description'},
                             prefix='Header',
                         ))
                         for old_move in picking.move_ids:

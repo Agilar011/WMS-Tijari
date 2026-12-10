@@ -18,6 +18,7 @@
             <search>
                 <!-- <field name="inventory_id"/> -->
                 <field name="import_state"/>
+                <field name="adt_CustomerOrderNbr" string="CustomerOrderNbr"/>
 
                 <filter string="Staged" name="staged" domain="[('import_state','=','staged')]"/>
                 <filter string="Done" name="done" domain="[('import_state','in',('created','updated'))]"/>
@@ -44,6 +45,7 @@
                 <field name="adt_ShipmentType"/>
                 <field name="adt_DocumentOnly"/>
                 <field name="adt_CustomerID"/>
+                <field name="adt_CustomerOrderNbr"/>
                 <field name="adt_WarehouseID"/>
                 <field name="picking_type_id" string="Operation Type"/>
                 <field name="adt_ShipmentQty" string="Shipment Qty"/>
@@ -102,6 +104,7 @@
                         <group>
                             <field name="adt_CustomerID"/>
                             <field name="adt_CustomerName"/>
+                            <field name="adt_CustomerOrderNbr"/>
                             <field name="adt_Phone"/>
                         </group>
                         <group>

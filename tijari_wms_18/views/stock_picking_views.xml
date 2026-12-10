@@ -87,6 +87,7 @@
         <field name="mode">primary</field>
         <field name="arch" type="xml">
             <xpath expr="//kanban" position="attributes">
+                <attribute name="js_class">tijari_my_worklist_kanban</attribute>
                 <attribute name="create">0</attribute>
                 <attribute name="default_order">state asc, id</attribute>
             </xpath>
@@ -100,6 +101,7 @@
         <field name="mode">primary</field>
         <field name="arch" type="xml">
             <xpath expr="//list" position="attributes">
+                <attribute name="js_class">tijari_my_worklist_list</attribute>
                 <attribute name="default_order">state asc, id</attribute>
             </xpath>
         </field>
@@ -799,6 +801,11 @@
 
             <xpath expr="//group//field[@name='origin']" position="replace">
                 <field name="name" readonly="1" string="Seri Dokumen"/>
+                <field name="transaction_type" invisible="1"/>
+                <field name="carrier_tracking_ref"
+                    string="No. Resi"
+                    readonly="1"
+                    invisible="transaction_type != 'outbound'"/>
             </xpath>
 
         </field>

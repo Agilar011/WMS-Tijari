@@ -28,15 +28,18 @@ class AcumaticaWebhookErrorService(models.AbstractModel):
         error,
         error_type=None,
         transaction_name=None,
+        environment=None,
     ):
         """Build one Google Chat format for technical and business errors."""
+        environment = (environment or "").strip()
+        environment_suffix = f" — {environment.upper()}" if environment else ""
         transaction_line = (
             f"*Transaksi:* {transaction_name}\n"
             if transaction_name
             else ""
         )
         return (
-            "🚨 *Acumatica Error*\n\n"
+            f"🚨 *Acumatica Error{environment_suffix}*\n\n"
             f"*Type:* {webhook_type or '-'}\n"
             f"*Webhook:* {webhook_name or '-'}\n"
             f"{transaction_line}"
@@ -183,6 +186,9 @@ class AcumaticaWebhookErrorService(models.AbstractModel):
             webhook_name=webhook_name,
             error=error,
             error_type=error_type,
+            environment=self.env["ir.config_parameter"].sudo().get_param(
+                "server.environment", ""
+            ),
         )
 
         try:
@@ -294,6 +300,9 @@ class AcumaticaWebhookErrorService(models.AbstractModel):
                 error=self._format_business_error(message),
                 error_type="business",
                 transaction_name=transaction_name,
+                environment=self.env["ir.config_parameter"].sudo().get_param(
+                    "server.environment", ""
+                ),
             )
         else:
             event_labels = {
