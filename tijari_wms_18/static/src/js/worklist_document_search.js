@@ -1,11 +1,13 @@
 /** @odoo-module **/
 
 import { Dialog } from "@web/core/dialog/dialog";
-import { patch } from "@web/core/utils/patch";
+import { registry } from "@web/core/registry";
 import { useService } from "@web/core/utils/hooks";
 import { Component, onMounted, useRef } from "@odoo/owl";
 import { KanbanController } from "@web/views/kanban/kanban_controller";
+import { kanbanView } from "@web/views/kanban/kanban_view";
 import { ListController } from "@web/views/list/list_controller";
+import { listView } from "@web/views/list/list_view";
 
 async function openPickingByOrigin({ orm, action, notification, origin }) {
     try {
@@ -59,30 +61,44 @@ async function submitFromToolbar(controller, ev) {
     input.focus();
 }
 
-patch(KanbanController.prototype, {
+class WorklistKanbanController extends KanbanController {
+    static template = "tijari.WorklistKanbanView";
+
     setup() {
         super.setup(...arguments);
         this.documentSearchOrm = useService("orm");
         this.documentSearchNotification = useService("notification");
         this.documentSearchBusy = false;
-    },
+    }
 
     onWorklistDocumentKeydown(ev) {
         return submitFromToolbar(this, ev);
-    },
+    }
+}
+
+class WorklistListController extends ListController {
+    static template = "tijari.WorklistListView";
+
+    setup() {
+        super.setup(...arguments);
+        this.documentSearchOrm = useService("orm");
+        this.documentSearchNotification = useService("notification");
+        this.documentSearchBusy = false;
+    }
+
+    onWorklistDocumentKeydown(ev) {
+        return submitFromToolbar(this, ev);
+    }
+}
+
+registry.category("views").add("tijari_my_worklist_kanban", {
+    ...kanbanView,
+    Controller: WorklistKanbanController,
 });
 
-patch(ListController.prototype, {
-    setup() {
-        super.setup(...arguments);
-        this.documentSearchOrm = useService("orm");
-        this.documentSearchNotification = useService("notification");
-        this.documentSearchBusy = false;
-    },
-
-    onWorklistDocumentKeydown(ev) {
-        return submitFromToolbar(this, ev);
-    },
+registry.category("views").add("tijari_my_worklist_list", {
+    ...listView,
+    Controller: WorklistListController,
 });
 
 export class DocumentSearchDialog extends Component {

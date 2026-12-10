@@ -150,7 +150,7 @@ def generate_stok_opname_pdf(stock):
     data = json.dumps(data)
     usrnm = 'jasperadmin'
     psswd = '4d1ty4wmsr3p0rt'
-tolon    execution = _wms_http_post(
+    execution = _wms_http_post(
         'https://staging.aditya.group:3344/jasperserver/rest_v2/reportExecutions',
         auth=('jasperadmin', '4d1ty4wmsr3p0rt'),
         json={

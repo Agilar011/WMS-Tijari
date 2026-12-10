@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <templates xml:space="preserve">
-    <t t-inherit="web.KanbanView" t-inherit-mode="extension">
+    <t t-name="tijari.WorklistKanbanView" t-inherit="web.KanbanView" t-inherit-mode="primary">
         <xpath expr="//t[@t-set-slot='control-panel-additional-actions']/CogMenu" position="before">
-            <div t-if="props.context.tijari_my_worklist" class="o_wms_document_search_field">
+            <div class="o_wms_document_search_field">
                 <input type="text"
                     class="form-control"
                     aria-label="Search Document"
@@ -14,9 +14,9 @@
         </xpath>
     </t>
 
-    <t t-inherit="web.ListView" t-inherit-mode="extension">
+    <t t-name="tijari.WorklistListView" t-inherit="web.ListView" t-inherit-mode="primary">
         <xpath expr="//t[@t-set-slot='control-panel-additional-actions']/CogMenu[1]" position="before">
-            <div t-if="props.context.tijari_my_worklist" class="o_wms_document_search_field">
+            <div class="o_wms_document_search_field">
                 <input type="text"
                     class="form-control"
                     aria-label="Search Document"

@@ -2879,8 +2879,16 @@ class StockPicking(models.Model):
             raise ValidationError(_("Origin hasil scan kosong."))
 
         pickings = self.search([('origin', '=', origin)], order='id desc', limit=1)
+        search_field = 'origin'
         if not pickings:
-            raise ValidationError(_("Tidak ditemukan Dokumen dengan Nomor: %s") % origin)
+            search_field = 'carrier_tracking_ref'
+            pickings = self.search(
+                [('carrier_tracking_ref', '=', origin)],
+                order='id desc',
+                limit=1,
+            )
+        if not pickings:
+            raise ValidationError(_("Tidak ditemukan Dokumen atau No. Resi dengan Nomor: %s") % origin)
 
         action = {
             'type': 'ir.actions.act_window',
@@ -2888,9 +2896,7 @@ class StockPicking(models.Model):
             'res_model': 'stock.picking',
             'view_mode': 'list,form',
             'domain': [('id', 'in', pickings.ids)],
-            'context': {
-                'search_default_origin': origin,
-            },
+            'context': {f'search_default_{search_field}': origin},
         }
         if len(pickings) == 1:
             action.update({
