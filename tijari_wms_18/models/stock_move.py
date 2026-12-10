@@ -1,11 +1,11 @@
+import logging
+
 from odoo.tools.float_utils import float_compare, float_round
 from odoo import _, api, models, fields
-import base64
-import qrcode
-import io
 from odoo.exceptions import UserError, ValidationError
 from odoo.tools.float_utils import float_is_zero
-import logging
+
+from .qr_report import make_branded_qr
 
 _logger = logging.getLogger(__name__)
 
@@ -996,20 +996,7 @@ class StockMove(models.Model):
                 rec.qr_code_image = rec.create_qrcode(text)
 
     def create_qrcode(self, text):
-        qr = qrcode.QRCode(
-            error_correction=qrcode.constants.ERROR_CORRECT_H
-        )
-
-        qr.add_data(text)
-        qr.make(fit=True)
-
-        img = qr.make_image(fill_color="black", back_color="white").convert('RGB')
-        img = img.resize((300, 300))
-
-        buffer = io.BytesIO()
-        img.save(buffer, format="PNG")
-
-        return base64.b64encode(buffer.getvalue()).decode()
+        return make_branded_qr(text)
 
     def action_open_move_pick(self):
         self.ensure_one()
